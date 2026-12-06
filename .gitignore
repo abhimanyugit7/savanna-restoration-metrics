@@ -1,0 +1,31 @@
+# Raw data: never commit (not shared publicly, at the principal investigator's request)
+data/*
+!data/README.md
+*.xlsx
+*.xls
+*.xlsm
+*.csv
+*.RData
+*.rda
+*.rds
+
+# R session files
+.Rhistory
+.Rapp.history
+.Rproj.user/
+*.Rproj
+
+# LaTeX build files (the compiled report PDF is kept)
+report/*.aux
+report/*.log
+report/*.out
+report/*.bbl
+report/*.blg
+report/*.fls
+report/*.fdb_latexmk
+report/*.synctex.gz
+report/*.toc
+
+# OS files
+.DS_Store
+Thumbs.db

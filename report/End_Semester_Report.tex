@@ -1,0 +1,326 @@
+% =====================================================================
+%  End-semester report (BI3313)
+%  Benchmarking and Prioritizing Restoration Metrics for a Tropical Savanna
+%  Compile with pdfLaTeX (twice, so cross-references resolve), e.g.
+%     latexmk -pdf main.tex        (or press Recompile on Overleaf)
+%  Figures live in figures/. Text, headings and tables are plain black and white.
+% =====================================================================
+\documentclass[a4paper,10pt]{article}
+
+% ---------- fonts, page, colours ----------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{textcomp}
+\usepackage{lmodern}                       % scalable maths fonts (avoids size warnings at 9.5 pt)
+\usepackage{helvet}                       % Helvetica-style sans (close to Arial)
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{courier}                      % monospace for model formulas
+\usepackage{mathastext}                    % maths letters/digits in the text font (p, R$^2$, n)
+\usepackage{microtype}
+\usepackage[a4paper,left=1.6cm,right=1.6cm,top=1.4cm,bottom=1.4cm]{geometry}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{booktabs,tabularx,array}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage[round,authoryear]{natbib}
+\setcitestyle{round,aysep={},citesep={;}} % (Veldman et al. 2015; Parr et al. 2014)
+\usepackage[hidelinks,pdftitle={Benchmarking and Prioritizing Restoration Metrics for a Tropical Savanna},pdfauthor={Abhimanyu Mishra}]{hyperref}
+
+% Body text 9.5/11.6 pt (a size the class does not offer directly)
+\makeatletter
+\renewcommand\normalsize{\@setfontsize\normalsize{9.5}{11.3}%
+  \abovedisplayskip 6\p@ \@plus2\p@ \@minus4\p@
+  \abovedisplayshortskip \z@ \@plus3\p@
+  \belowdisplayshortskip 3.5\p@ \@plus3\p@ \@minus3\p@
+  \belowdisplayskip \abovedisplayskip
+  \let\@listi\@listI}
+\makeatother
+\AtBeginDocument{\normalsize}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{2.6pt plus 1pt}
+\setlist{nosep,leftmargin=1.1em}
+
+% ---------- headings ----------
+\titleformat{\section}{\bfseries\fontsize{11}{13}\selectfont}{\thesection.}{0.4em}{}
+\titlespacing*{\section}{0pt}{8pt}{3pt}
+\titleformat{\subsection}{\bfseries\normalsize}{\thesubsection}{0.5em}{}
+\titlespacing*{\subsection}{0pt}{5pt}{1.5pt}
+
+% ---------- captions (no header/footer, no page numbers) ----------
+\captionsetup{font=footnotesize,labelfont=bf,labelsep=period,justification=raggedright,singlelinecheck=false,skip=2pt}
+\captionsetup[table]{position=above,skip=3pt}
+\pagestyle{empty}
+
+% ---------- small helpers ----------
+\newcommand{\pv}{\textit{p}}              % italic p
+\newcommand{\todo}[1]{\textbf{#1}}  % marks something still to fill in
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+\newcommand{\sqm}{m$^2$}
+
+\begin{document}
+
+% =====================================================================
+%  TITLE BLOCK
+% =====================================================================
+{\raggedright
+{\bfseries\fontsize{16.5}{19.5}\selectfont Benchmarking and Prioritizing Restoration Metrics\\ for a Tropical Savanna\par}
+\vspace{3pt}
+{\footnotesize End-semester project report \textperiodcentered{} BI3313\par}
+\vspace{1pt}
+{\small\textbf{Abhimanyu Mishra} (BS-MS Biology, IISER Pune) \quad\textperiodcentered\quad Mentor: \textbf{Dr.\ Ashish Nerlekar}\par}
+\par}
+\vspace{5pt}
+
+% =====================================================================
+%  ABSTRACT
+% =====================================================================
+\textbf{Abstract.} Restoring a savanna needs measurable targets, but it is unclear which vegetation metrics are informative and whether one can substitute for another.
+Using 360 quadrats (120 with biomass) from 40 old-grassland sites in western Maharashtra, I compared species richness, perennial grass cover and aboveground biomass between drier fine-leaf (FLS) and wetter broad-leaf (BLS) savannas and asked how they relate to each other, using generalized linear mixed models (GLMMs) with site as a random effect.
+Biomass was higher in BLS (by about 80~g/\sqm); richness and cover did not differ significantly.
+Richness peaked at intermediate cover (about 42\%) and intermediate biomass (about 190~g/\sqm), but each relationship explained only 6--7\% of variation, so no single metric can serve as a proxy for the others.
+
+% =====================================================================
+%  1. INTRODUCTION
+% =====================================================================
+\section{Introduction and objectives}
+
+Savannas and other grassy ecosystems are ancient and species-rich, yet they have received far less conservation and restoration attention than forests.
+They have often been treated as degraded forests, although their characteristics developed over long periods under fire, herbivory and particular soil conditions \citep{veldman2015}.
+Many are now degraded by land conversion, altered fire regimes, invasive species, misguided afforestation and poorly managed grazing \citep{parr2014}, which makes restoration increasingly important.
+
+Restoring a savanna is not just a matter of increasing vegetation cover or biomass: the ecosystem has several interacting components, improvement in one does not mean the whole has recovered, and there can be trade-offs, so several indicators are needed \citep{campos2025}.
+A high abundance of C4 grasses, for instance, can help meet some restoration goals yet suppress other species \citep{grman2020}, and in longleaf pine savannas richness, grass dominance and biomass vary strongly among plots, with a non-linear richness--biomass relationship \citep{young2022}.
+How restoration success in open ecosystems should be evaluated therefore remains an open question \citep{campos2025}.
+
+This project focuses on three metrics widely used to judge restoration: \textbf{species richness} (number of species per 1\,$\times$\,1~m quadrat; a proxy for biodiversity), \textbf{aboveground biomass} (dry weight of the herbaceous layer in g/\sqm; a proxy for productivity) and \textbf{perennial grass cover} (percentage cover of long-lived grasses in a quadrat; a measure of vegetation structure and composition).
+Because climate can change which values are typical, the metrics were studied along a mean annual precipitation (MAP) gradient by classifying sites as drier \textbf{fine-leaf savannas (FLS)} or wetter \textbf{broad-leaf savannas (BLS)}.
+
+The overall objective is to measure and analyse key restoration metrics for the savannas of western Maharashtra: richness, perennial grass cover and biomass.
+The specific aims are (1)~to benchmark and analyse the values of the three metrics, (2)~to investigate the interrelationships among them, and (3)~to look at how they vary climatically (MAP) between FLS and BLS.
+
+% =====================================================================
+%  2. METHODS
+% =====================================================================
+\section{Methods}
+
+\subsection{Study sites}
+The data come from \textbf{40 old-grassland sites} in western Maharashtra (Fig.~\ref{fig:map}) that span a MAP gradient.
+Using a \textbf{700~mm MAP cut-off}, sites were grouped as \textbf{FLS (16 sites, drier)} and \textbf{BLS (24 sites, wetter)}.
+
+\medskip
+\noindent
+\begin{minipage}[t]{0.485\textwidth}
+  \vspace{0pt}\centering
+  \includegraphics[width=0.88\linewidth]{../figures/fig1_study_sites_map.jpg}
+  \captionof{figure}{Location of the 40 sampled sites (black dots) on mean annual precipitation (MAP, mm).}\label{fig:map}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\textwidth}
+  \vspace{0pt}\centering
+  \includegraphics[width=0.88\linewidth]{../figures/fig2_sampling_design.png}
+  \captionof{figure}{Sampling design at each site: nine 1\,$\times$\,1~m quadrats on three transects of a 20\,$\times$\,20~m plot (A1--A3, B4--B6, C7--C9; shown as \#1--\#9); biomass clipped in \#2, \#5 and \#8 (A2, B5, C8). Design from Nerlekar et al.\ (2021); not to scale.}\label{fig:design}
+\end{minipage}
+
+\subsection{Sampling design and field data}
+At each site, a 20\,$\times$\,20~m plot had three transects (5th, 10th and 15th metre) with three 1\,$\times$\,1~m quadrats on each, giving \textbf{nine quadrats per site} (Fig.~\ref{fig:design}).
+In every quadrat, \textbf{species richness} (all species recorded) and \textbf{perennial grass cover} (\%) were recorded; for grass species with both annual and perennial forms, only the perennial share counted towards cover.
+\textbf{Biomass} (standing live and senesced material, litter excluded) was clipped from the middle quadrat of each transect (A2, B5, C8), i.e.\ \textbf{three quadrats per site}.
+This gives 360 quadrats for richness and cover (FLS 144, BLS 216) and 120 for biomass (FLS 48, BLS 72).
+Soil was also sampled in the field but is not used here.
+I took part in the fieldwork at four sites near Aurangabad; the dataset covers all 40 sites and was collected by the field team.
+
+\subsection{Laboratory work and data preparation}
+Clipped biomass was oven-dried and then weighed, and dry mass was expressed per \sqm{} (g/\sqm).
+Data were compiled per quadrat, and each site was assigned to FLS or BLS using the MAP cut-off.
+
+\subsection{Statistical analysis}
+All analyses were done in R using \textbf{glmmTMB} \citep{brooks2017} for the models, \textbf{DHARMa} for residual checks and \textbf{ggplot2} for figures.
+Quadrats within a site share climate, soil and management history, so they are not independent, and each site contributes only 9 (or 3) quadrats.
+I therefore used \textbf{generalized linear mixed models (GLMMs)} with \textbf{site as a random intercept}, \texttt{(1 | Site)}: each site gets its own baseline level, and the fixed effects describe the average relationship that remains after site differences are accounted for.
+
+\textbf{Relationships between metrics.}
+Three models, each with a linear and a quadratic term so that hump-shaped or saturating patterns can appear, were fitted: richness \textasciitilde{} cover, biomass \textasciitilde{} cover and richness \textasciitilde{} biomass (Table~\ref{tab:models}).
+For richness vs cover (a count), the distribution was chosen by AIC among Poisson, negative binomial and Conway--Maxwell--Poisson (log link), which selected the Conway--Maxwell--Poisson; the biomass-based models were Gaussian.
+Each relationship was tested by a \textbf{likelihood-ratio test} of the full model against a null with only the site intercept ($\chi^2$, 2~df; the ``main fit'' \pv{} on the plots).
+Effect size is the \textbf{marginal pseudo-$R^2$}: the squared correlation between observed values and the overall fixed-effects curve (site offsets ignored), i.e.\ the share of quadrat-level variation explained by the metric alone.
+Peaks are the vertex of the fitted quadratic.
+In Figs.~\ref{fig:rc}--\ref{fig:rb} the thick black curve is the overall fit with its 95\% confidence band; thin coloured lines are separate within-site fits (quadratic where possible), shown only to describe within-site variation.
+
+\textbf{FLS vs BLS.}
+For each metric, a GLMM with savanna type as a fixed effect and site as a random intercept was compared with its null by a likelihood-ratio test (1~df).
+Richness used a Poisson distribution (chosen by AIC among count families); cover and biomass used Gaussian models.
+Effects are reported with 95\% confidence intervals, as a BLS/FLS \textbf{ratio} for richness (log link) and as a BLS $-$ FLS \textbf{difference} for cover and biomass.
+Robustness checks included DHARMa residuals, alternative distributions (Gaussian for richness, Gamma-log for biomass) and Welch and Wilcoxon tests on site means.
+
+% =====================================================================
+%  3. RESULTS
+% =====================================================================
+\section{Results}
+
+\subsection{Biomass differs between FLS and BLS; richness and cover do not}
+Aboveground biomass was clearly higher in BLS than in FLS (median 135.5 vs 61.3~g/\sqm; difference 80~g/\sqm, \pv~$<$~0.001; Table~\ref{tab:flsbls}, Fig.~\ref{fig:box}).
+Species richness (median 19.0 in both groups; BLS/FLS ratio 1.08, \pv~=~0.33) and perennial grass cover (median 15.7\% vs 24.8\%; difference 4.8 percentage points, \pv~=~0.45) did not differ significantly.
+Cover was extremely variable within both groups, from almost 0\% to nearly 100\%.
+
+\begin{table}[!h]
+\centering
+\caption{FLS vs BLS: sample sizes, medians and GLMM tests (site as random effect; richness as a ratio, cover and biomass as differences).}\label{tab:flsbls}
+\footnotesize
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{l C C C c}
+\toprule
+\textbf{Metric} & \textbf{FLS: $n$ quadrats (sites), median} & \textbf{BLS: $n$ quadrats (sites), median} & \textbf{BLS vs FLS: effect (95\% CI)} & \textbf{\pv} \\
+\midrule
+Species richness          & 144 (16), 19.0 & 216 (24), 19.0  & ratio 1.08 (0.92 to 1.27)                    & 0.33 \\
+Perennial grass cover (\%) & 144 (16), 15.7 & 216 (24), 24.8  & $+$4.8 percentage points ($-$7.7 to 17.2) & 0.45 \\
+Biomass (g/\sqm)          & 48 (16), 61.3  & 72 (24), 135.5  & $+$80~g/\sqm{} (38 to 122)                    & $<$\,0.001 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{center}
+\begin{minipage}{\textwidth}
+  \centering
+  \includegraphics[width=0.72\textwidth]{../figures/fig3_FLS_vs_BLS_boxplots.png}
+  \captionof{figure}{FLS vs BLS for species richness ($n$ = 144 FLS and 216 BLS quadrats), perennial grass cover (same quadrats) and biomass ($n$ = 48 and 72 quadrats). Boxes show the median and interquartile range, points are individual quadrats, diamonds are means; \pv{} values are from GLMMs with site as a random effect.}\label{fig:box}
+\end{minipage}
+\end{center}
+
+\subsection{Relationships among the three metrics}
+All three relationships were significant but weak (Figs.~\ref{fig:rc}--\ref{fig:rb}, Table~\ref{tab:models}).
+\textbf{Richness vs grass cover} was hump-shaped (\pv~=~0.0035, $R^2$~=~0.06): predicted richness rose from about 17--18 species at 0\% cover to about 20 at 42\% cover, then fell to about 16 at the highest cover.
+\textbf{Biomass vs grass cover} increased (\pv~$<$~0.001, $R^2$~=~0.06) from about 80~g/\sqm{} at 0\% cover to about 170~g/\sqm{} at the highest cover, with no peak in the observed range (fitted vertex near 95\% cover).
+\textbf{Richness vs biomass} was hump-shaped (\pv~=~0.014, $R^2$~=~0.07): richness peaked at about 190~g/\sqm{} (about 21 species) and fell to about 12 species at the highest biomass (about 460~g/\sqm).
+Sites differ widely in baseline level and vary a lot internally (thin lines); the random intercept absorbs the baseline differences, and the thick black curve is the relationship that remains.
+With $R^2$ of only 0.06--0.07, about 93--94\% of quadrat-level variation is not explained by the fitted relationship.
+
+\medskip
+\noindent
+\begin{minipage}[t]{0.485\textwidth}
+  \vspace{0pt}\centering
+  \includegraphics[width=0.9\linewidth]{../figures/fig4_richness_vs_cover.png}
+  \captionof{figure}{Richness vs perennial grass cover ($n$ = 360 quadrats).}\label{fig:rc}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\textwidth}
+  \vspace{0pt}\centering
+  \includegraphics[width=0.9\linewidth]{../figures/fig5_biomass_vs_cover.png}
+  \captionof{figure}{Biomass vs perennial grass cover ($n$ = 120 quadrats).}\label{fig:bc}
+\end{minipage}
+
+\medskip
+\noindent
+\begin{minipage}[t]{0.485\textwidth}
+  \vspace{0pt}\centering
+  \includegraphics[width=0.9\linewidth]{../figures/fig6_richness_vs_biomass.png}
+  \captionof{figure}{Richness vs biomass ($n$ = 120 quadrats).}\label{fig:rb}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\textwidth}
+  \vspace{0pt}
+  \captionof{table}{Models and their fits.}\label{tab:models}
+  \setlength{\tabcolsep}{3pt}
+  \renewcommand{\arraystretch}{1.25}
+    \fontsize{7.5}{9}\selectfont
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.75cm}>{\raggedright\arraybackslash}p{0.95cm}>{\raggedright\arraybackslash}p{0.65cm}>{\raggedright\arraybackslash}p{2.3cm}@{}}
+  \toprule
+  \textbf{Model (GLMM)} & \textbf{\pv} & \textbf{$R^2$} & \textbf{Peak at} \\
+  \midrule
+  {\texttt{\fontsize{7}{8.5}\selectfont Richness \textasciitilde{} cover +}}\newline{\texttt{\fontsize{7}{8.5}\selectfont I(cover\textasciicircum{}2) + (1 | Site)}}     & 0.0035     & 0.06 & 42\% cover (about 20 species) \\
+  {\texttt{\fontsize{7}{8.5}\selectfont Biomass \textasciitilde{} cover +}}\newline{\texttt{\fontsize{7}{8.5}\selectfont I(cover\textasciicircum{}2) + (1 | Site)}}     & $<$\,0.001 & 0.06 & No peak: rises to about 95\% cover \\
+  {\texttt{\fontsize{7}{8.5}\selectfont Richness \textasciitilde{} biomass +}}\newline{\texttt{\fontsize{7}{8.5}\selectfont I(biomass\textasciicircum{}2) + (1 | Site)}} & 0.014      & 0.07 & 190~g/\sqm{} (about 21 species) \\
+  \bottomrule
+  \end{tabular}
+
+  \vspace{3pt}
+  {\fontsize{7}{8.5}\selectfont
+  \pv: likelihood-ratio test against the site-only null model; $R^2$: marginal pseudo-$R^2$. Distributions: Conway--Maxwell--Poisson (richness vs cover), Gaussian (both biomass models).
+
+  \vspace{2pt}
+  Figs.~\ref{fig:rc}--\ref{fig:rb}: thick black curve = overall fit with 95\% band (grey); thin lines = within-site quadratic fits (descriptive only; in the biomass plots each uses just three points, so curves can swing widely, even below zero); points = quadrats; orange = FLS (16 sites), blue = BLS (24 sites).\par}
+\end{minipage}
+
+% =====================================================================
+%  4. DISCUSSION
+% =====================================================================
+\section{Discussion}
+
+\textbf{Biomass benchmarks should be savanna-type specific.}
+Biomass was about twice as high in the wetter BLS as in the drier FLS, pointing to higher biomass targets for wetter savannas and lower ones for drier savannas; this is probably linked to rainfall, although MAP was used only to split sites into two classes.
+Richness and cover did not differ significantly between FLS and BLS, so on current evidence they need no separate savanna-type targets.
+This should be read with care: with 16 and 24 sites and very large spread within groups, the confidence intervals are wide (e.g.\ cover difference $-$7.7 to 17.2 percentage points), so moderate differences cannot be ruled out.
+
+\textbf{Richness is highest at intermediate cover and biomass.}
+The hump shapes agree in form with the non-linear richness--biomass relationship reported for longleaf pine savannas \citep{young2022} and fit the idea that dominance by a few productive grasses can suppress other species \citep{grman2020}.
+I did not test the mechanism, and the confidence bands are wide at high cover and biomass, where few quadrats exist.
+
+\textbf{No single metric can stand in for the others.}
+The three relationships explain only 6--7\% of quadrat-level variation, and variation within and among sites is large, so using one metric as a proxy for the other two would be unreliable, and prioritising one may overlook important ecological components.
+A metric can instead be chosen according to the restoration goal (e.g.\ richness for biodiversity, biomass for productivity), ideally alongside complementary metrics and site-specific targets.
+This is consistent with work on Cerrado grasslands, where richness and grass and non-grass cover were informative about ecological condition while biomass alone was less reliable because of its broad natural variation \citep{campos2025}; the wide spread of biomass in Figs.~\ref{fig:box} and~\ref{fig:bc} shows the same pattern, and the FLS--BLS difference shows that biomass benchmarks must at least be set per savanna type.
+
+\textbf{Limitations.}
+(i)~Biomass was measured in only 3 of the 9 quadrats per site, which limits how well it represents each site.
+(ii)~Forty sites is a modest sample, and all are old grasslands, so the values describe reference-type conditions rather than tested restoration targets.
+(iii)~The quadratic form is a flexible description, not a mechanistic model, and the Gaussian models for cover and biomass showed some misfit in residual checks, so their \pv{} values should be read with caution; the within-site curves rest on only 3--9 points.
+(iv)~Other drivers of these ecosystems, such as fire, grazing and soil \citep{veldman2015}, were not included; soil was sampled but not analysed here.
+
+% =====================================================================
+%  5. CONCLUSIONS
+% =====================================================================
+\section{Conclusions and future directions}
+
+\begin{itemize}
+  \item Biomass differs significantly between FLS and BLS, so biomass benchmarks should be savanna-type specific: higher for wetter and lower for drier savannas.
+  \item Richness and perennial grass cover did not differ significantly between FLS and BLS, so no savanna-type-specific targets are indicated for them yet.
+  \item No single metric is a reliable proxy for the others (each relationship explains only 6--7\% of variation), so restoration assessment needs several complementary metrics.
+  \item Substantial variation within and among sites makes richness and grass cover weak standalone indicators and calls for site-specific targets.
+\end{itemize}
+
+\vspace{2pt}
+\textbf{Future directions.}
+Measure biomass in more than 3 of the 9 quadrats per site; study the same metrics over an even larger number of sites; and compare the results with existing grassland restoration studies \citep{campos2025,young2022}, with which the present results broadly align.
+
+\section*{Acknowledgements}
+I thank Dr.\ Ashish Nerlekar for his supervision and guidance, and Nakul and Pushkar for handling the fieldwork and collecting the data used in this study.
+
+% =====================================================================
+%  REFERENCES  (author-year, alphabetical; cite with \citep{key} / \citet{key})
+% =====================================================================
+\renewcommand{\bibsection}{\section*{References}}
+\setlength{\bibsep}{1.5pt}
+\renewcommand{\bibfont}{\fontsize{8}{9.6}\selectfont}
+\begin{thebibliography}{}
+
+\bibitem[Brooks et~al.(2017)]{brooks2017}
+Brooks, M.~E., Kristensen, K., van Benthem, K.~J., et~al.\ (2017).
+glmmTMB balances speed and flexibility among packages for zero-inflated generalized linear mixed modeling.
+\textit{The R Journal}, 9(2), 378--400.
+
+\bibitem[Campos et~al.(2025)]{campos2025}
+Campos, B.~H., Pilon, N., \& Durigan, G.\ (2025).
+What to expect from restored Cerrado grasslands? Indicators and reference values from pristine ecosystems.
+\textit{Restoration Ecology}, 33, e70010.
+
+\bibitem[Grman et~al.(2020)]{grman2020}
+Grman, E., Zirbel, C.~R., Bauer, J.~T., Groves, A.~M., Bassett, T., \& Brudvig, L.~A.\ (2020).
+Super-abundant C4 grasses are a mixed blessing in restored prairies.
+\textit{Restoration Ecology}, 29, e13281.
+
+\bibitem[Parr et~al.(2014)]{parr2014}
+Parr, C.~L., Lehmann, C.~E.~R., Bond, W.~J., et~al.\ (2014).
+Tropical grassy biomes: misunderstood, neglected, and under threat.
+\textit{Trends in Ecology \& Evolution}, 29, 205--213.
+
+\bibitem[Veldman et~al.(2015)]{veldman2015}
+Veldman, J.~W., Buisson, E., Durigan, G., et~al.\ (2015).
+Toward an old-growth concept for grasslands, savannas, and woodlands.
+\textit{Frontiers in Ecology and the Environment}, 13, 154--162.
+
+\bibitem[Young and Koerner(2022)]{young2022}
+Young, A.~L., \& Koerner, S.~E.\ (2022).
+Understory dynamics in North Carolina longleaf pine savannas: Biodiversity, dominance, and biomass.
+\textit{Journal of Vegetation Science}, 33, e13126.
+
+\end{thebibliography}
+
+\end{document}
